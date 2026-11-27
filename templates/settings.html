@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Settings & Database Status - Book Recording System{% endblock %}
+{% block page_heading %}Database Status & Configuration{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 24px;">
+  <div class="card-header">
+    <h3 class="card-title">
+      <span>☁️</span> MongoDB Atlas Cloud Connection Status
+    </h3>
+    <div style="display: flex; gap: 10px;">
+      <form method="POST" action="{{ url_for('settings.test_connection') }}" style="display: inline;">
+        <button type="submit" class="btn btn-secondary">
+          <span>🔄</span> Test Connection
+        </button>
+      </form>
+      {% if conn_status.connected %}
+        <form method="POST" action="{{ url_for('settings.run_seed') }}" style="display: inline;">
+          <button type="submit" class="btn btn-primary" title="Insert MCA textbooks and sample students">
+            <span>🌱</span> Load Sample Data
+          </button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card-body">
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-bottom: 24px;">
+      <!-- Connection State -->
+      <div style="background-color: #f8fafc; padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+        <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Status</div>
+        <div style="margin-top: 6px;">
+          {% if conn_status.connected %}
+            <span class="badge badge-success" style="font-size: 14px; padding: 5px 12px;">
+              ● Online & Connected
+            </span>
+          {% else %}
+            <span class="badge badge-danger" style="font-size: 14px; padding: 5px 12px;">
+              ● Disconnected / Offline
+            </span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Ping Latency -->
+      <div style="background-color: #f8fafc; padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+        <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Ping Latency</div>
+        <div style="font-size: 18px; font-weight: 700; margin-top: 6px; color: var(--text-main);">
+          {% if conn_status.connected and conn_status.ping_ms %}
+            {{ conn_status.ping_ms }} ms
+          {% else %}
+            <span class="text-muted">N/A</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Database Name -->
+      <div style="background-color: #f8fafc; padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+        <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Database Name</div>
+        <div style="font-size: 16px; font-weight: 700; margin-top: 6px; color: var(--primary);">
+          <code>{{ database_name }}</code>
+        </div>
+      </div>
+
+      <!-- Masked URI -->
+      <div style="background-color: #f8fafc; padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+        <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; font-weight: 600;">Cluster URI (Password Masked)</div>
+        <div style="font-size: 13px; font-family: monospace; margin-top: 6px; word-break: break-all; color: var(--text-main);">
+          {{ masked_uri }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Collection Document Counters -->
+    {% if conn_status.connected %}
+      <h4 style="font-size: 14px; font-weight: 600; margin-bottom: 12px; color: var(--text-main);">Collections in MongoDB Atlas:</h4>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 20px;">
+        <div style="border: 1px solid var(--border-color); padding: 12px 16px; border-radius: var(--radius-sm); background: #ffffff;">
+          <div style="font-size: 12px; color: var(--text-muted);">Collection: <strong>books</strong></div>
+          <div style="font-size: 20px; font-weight: 700; color: var(--text-main); margin-top: 4px;">{{ counts.books }} docs</div>
+        </div>
+        <div style="border: 1px solid var(--border-color); padding: 12px 16px; border-radius: var(--radius-sm); background: #ffffff;">
+          <div style="font-size: 12px; color: var(--text-muted);">Collection: <strong>students</strong></div>
+          <div style="font-size: 20px; font-weight: 700; color: var(--text-main); margin-top: 4px;">{{ counts.students }} docs</div>
+        </div>
+        <div style="border: 1px solid var(--border-color); padding: 12px 16px; border-radius: var(--radius-sm); background: #ffffff;">
+          <div style="font-size: 12px; color: var(--text-muted);">Collection: <strong>issue_records</strong></div>
+          <div style="font-size: 20px; font-weight: 700; color: var(--text-main); margin-top: 4px;">{{ counts.issues }} docs</div>
+        </div>
+      </div>
+    {% endif %}
+
+    <!-- Error Diagnostics if not connected -->
+    {% if not conn_status.connected and conn_status.error_detail %}
+      <div class="alert alert-danger" style="margin-top: 10px;">
+        <div>
+          <h4 style="font-weight: 700; font-size: 14px; margin-bottom: 6px;">Connection Diagnostic Message:</h4>
+          <pre style="white-space: pre-wrap; font-family: monospace; font-size: 12px;">{{ conn_status.error_detail }}</pre>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Step-by-Step MongoDB Atlas Setup Guide -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <span>📖</span> Step-by-Step MongoDB Atlas Setup Guide
+    </h3>
+  </div>
+
+  <div class="card-body">
+    <p style="font-size: 14px; color: var(--text-muted); margin-bottom: 24px;">
+      You do not need to install MongoDB Community Server or MongoDB Compass on your computer. Follow these steps to connect your free MongoDB Atlas cloud cluster:
+    </p>
+
+    <!-- Step 1 -->
+    <div class="info-step">
+      <div class="step-num">1</div>
+      <div class="step-content">
+        <h4>Create a Free MongoDB Atlas Account</h4>
+        <p>Visit <a href="https://www.mongodb.com/cloud/atlas/register" target="_blank" rel="noopener" style="color: var(--primary); font-weight: 600;">mongodb.com/cloud/atlas/register</a> and sign up for a free account.</p>
+      </div>
+    </div>
+
+    <!-- Step 2 -->
+    <div class="info-step">
+      <div class="step-num">2</div>
+      <div class="step-content">
+        <h4>Create a Free Database Deployment (M0 Free Tier)</h4>
+        <p>Click <strong>"Create Deployment"</strong> &rarr; Select <strong>M0 Free Tier (Shared)</strong> &rarr; Choose your preferred cloud provider and closest region (e.g., AWS / Mumbai, Singapore, etc.) &rarr; Click <strong>"Create"</strong>.</p>
+      </div>
+    </div>
+
+    <!-- Step 3 -->
+    <div class="info-step">
+      <div class="step-num">3</div>
+      <div class="step-content">
+        <h4>Create Database User (Username & Password)</h4>
+        <p>In the security setup prompt (or under <strong>Security &rarr; Database Access</strong>), click <strong>"Add New Database User"</strong>. Choose Authentication Method <strong>Password</strong>, enter a username (e.g. <code>dbadmin</code>) and a strong password. Note down this password.</p>
+      </div>
+    </div>
+
+    <!-- Step 4 -->
+    <div class="info-step">
+      <div class="step-num">4</div>
+      <div class="step-content">
+        <h4>Configure Network Access (IP Whitelist)</h4>
+        <p>In the Atlas sidebar, navigate to <strong>Security &rarr; Network Access</strong> &rarr; Click <strong>"Add IP Address"</strong> &rarr; Choose <strong>"Allow Access from Anywhere"</strong> (<code>0.0.0.0/0</code>) &rarr; Click <strong>"Confirm"</strong>.</p>
+      </div>
+    </div>
+
+    <!-- Step 5 -->
+    <div class="info-step">
+      <div class="step-num">5</div>
+      <div class="step-content">
+        <h4>Copy Connection String</h4>
+        <p>Under <strong>Deployment &rarr; Database</strong>, click <strong>"Connect"</strong> &rarr; Select <strong>"Drivers"</strong> &rarr; Driver: <strong>Python</strong> &rarr; Copy the connection string:</p>
+        <div class="code-box">mongodb+srv://&lt;username&gt;:&lt;password&gt;@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority</div>
+      </div>
+    </div>
+
+    <!-- Step 6 -->
+    <div class="info-step">
+      <div class="step-num">6</div>
+      <div class="step-content">
+        <h4>Configure .env File in VS Code</h4>
+        <p>Open the <code>.env</code> file in your project directory and paste your connection string (replace <code>&lt;username&gt;</code> and <code>&lt;password&gt;</code> with your database credentials):</p>
+        <div class="code-box">MONGODB_URI=mongodb+srv://dbadmin:yourActualPassword@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+MONGODB_DATABASE=book_record_system
+SECRET_KEY=my_secure_random_key_mca_project</div>
+      </div>
+    </div>
+
+    <!-- Step 7 -->
+    <div class="info-step">
+      <div class="step-num">7</div>
+      <div class="step-content">
+        <h4>Test Connection & Load Seed Data</h4>
+        <p>Click the <strong>"Test Connection"</strong> button above, or run <code>python app.py</code> in terminal. Once connected, click <strong>"Load Sample Data"</strong> to populate textbook records.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

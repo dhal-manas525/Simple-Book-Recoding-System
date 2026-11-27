@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Book Recording System{% endblock %}
+{% block page_heading %}Library Overview & Metrics{% endblock %}
+
+{% block content %}
+<!-- Quick Actions Bar -->
+<div class="quick-actions-bar">
+  <a href="{{ url_for('issues.issue_book_view') }}" class="btn btn-primary">
+    <span>📤</span> Issue Book
+  </a>
+  <a href="{{ url_for('issues.return_book_view') }}" class="btn btn-secondary">
+    <span>📥</span> Return Book
+  </a>
+  <a href="{{ url_for('books.list_books') }}" class="btn btn-secondary">
+    <span>➕</span> Add New Book
+  </a>
+  <a href="{{ url_for('students.list_students') }}" class="btn btn-secondary">
+    <span>🎓</span> Register Student
+  </a>
+</div>
+
+<!-- Dashboard Metric Cards Grid -->
+<div class="stats-grid">
+  <!-- Total Titles -->
+  <div class="stat-card">
+    <div class="stat-icon blue">📚</div>
+    <div class="stat-info">
+      <span class="stat-value">{{ stats.total_books }}</span>
+      <span class="stat-label">Book Titles</span>
+    </div>
+  </div>
+
+  <!-- Total Copies -->
+  <div class="stat-card">
+    <div class="stat-icon indigo">📦</div>
+    <div class="stat-info">
+      <span class="stat-value">{{ stats.total_copies }}</span>
+      <span class="stat-label">Total Copies</span>
+    </div>
+  </div>
+
+  <!-- Available Copies -->
+  <div class="stat-card">
+    <div class="stat-icon emerald">✅</div>
+    <div class="stat-info">
+      <span class="stat-value">{{ stats.available_copies }}</span>
+      <span class="stat-label">Available Copies</span>
+    </div>
+  </div>
+
+  <!-- Currently Issued -->
+  <div class="stat-card">
+    <div class="stat-icon amber">🔄</div>
+    <div class="stat-info">
+      <span class="stat-value">{{ stats.issued_copies }}</span>
+      <span class="stat-label">Currently Issued</span>
+    </div>
+  </div>
+
+  <!-- Registered Students -->
+  <div class="stat-card">
+    <div class="stat-icon purple">🎓</div>
+    <div class="stat-info">
+      <span class="stat-value">{{ stats.total_students }}</span>
+      <span class="stat-label">Registered Students</span>
+    </div>
+  </div>
+
+  <!-- Overdue Books -->
+  <div class="stat-card">
+    <div class="stat-icon red">⚠️</div>
+    <div class="stat-info">
+      <span class="stat-value">{{ stats.overdue_books }}</span>
+      <span class="stat-label">Overdue Books</span>
+    </div>
+  </div>
+</div>
+
+<!-- Recent Circulation Activity -->
+<div class="card">
+  <div class="card-header">
+    <h3 class="card-title">
+      <span>⏱️</span> Recent Circulation Activity
+    </h3>
+    <a href="{{ url_for('issues.issue_history_view') }}" class="btn btn-sm btn-secondary">View Full History &rarr;</a>
+  </div>
+  
+  <div class="card-body" style="padding: 0;">
+    {% if recent_activity and recent_activity|length > 0 %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Book Title</th>
+              <th>Student</th>
+              <th>Issue Date</th>
+              <th>Due Date</th>
+              <th>Status</th>
+              <th>Action / Return Date</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in recent_activity %}
+              <tr>
+                <td>
+                  <strong>{{ item.book.title if item.book else 'Unknown Book' }}</strong>
+                  {% if item.book and item.book.isbn %}
+                    <br><small class="text-muted">ISBN: {{ item.book.isbn }}</small>
+                  {% endif %}
+                </td>
+                <td>
+                  <div>{{ item.student.student_name if item.student else 'Unknown Student' }}</div>
+                  <small class="text-muted">{{ item.student.roll_no if item.student else '-' }}</small>
+                </td>
+                <td>{{ item.issue_date_date or item.issue_date }}</td>
+                <td>{{ item.due_date_date or item.due_date }}</td>
+                <td>
+                  {% if item.status == 'Returned' %}
+                    <span class="badge badge-success">Returned</span>
+                  {% elif item.is_overdue %}
+                    <span class="badge badge-danger">Overdue</span>
+                  {% else %}
+                    <span class="badge badge-warning">Issued</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if item.status == 'Returned' %}
+                    <span class="text-muted">{{ item.return_date_date or item.return_date }}</span>
+                  {% else %}
+                    <a href="{{ url_for('issues.return_book_view') }}" class="btn btn-sm btn-primary">Process Return</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">📭</div>
+        <h4 class="empty-title">No Recent Activity Recorded</h4>
+        <p class="empty-desc">Once you issue books to students, all circulation transactions will appear here.</p>
+        <a href="{{ url_for('issues.issue_book_view') }}" class="btn btn-primary">Issue First Book</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Book Recording System{% endblock %} - MCA DBMS Project</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-icon">📚</div>
+        <div class="brand-text">
+          <h2>Book Record</h2>
+          <span>MCA DBMS Project</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-title">Core Operations</div>
+        
+        <a href="{{ url_for('dashboard.index') }}" class="nav-item {% if active_page == 'dashboard' %}active{% endif %}">
+          <span class="nav-icon">📊</span>
+          <span>Dashboard</span>
+        </a>
+
+        <a href="{{ url_for('books.list_books') }}" class="nav-item {% if active_page == 'books' %}active{% endif %}">
+          <span class="nav-icon">📖</span>
+          <span>Manage Books</span>
+        </a>
+
+        <a href="{{ url_for('students.list_students') }}" class="nav-item {% if active_page == 'students' %}active{% endif %}">
+          <span class="nav-icon">🎓</span>
+          <span>Manage Students</span>
+        </a>
+
+        <div class="nav-section-title" style="margin-top: 14px;">Circulation Desk</div>
+
+        <a href="{{ url_for('issues.issue_book_view') }}" class="nav-item {% if active_page == 'issue' %}active{% endif %}">
+          <span class="nav-icon">📤</span>
+          <span>Issue Book</span>
+        </a>
+
+        <a href="{{ url_for('issues.return_book_view') }}" class="nav-item {% if active_page == 'return' %}active{% endif %}">
+          <span class="nav-icon">📥</span>
+          <span>Return Book</span>
+        </a>
+
+        <a href="{{ url_for('issues.issue_history_view') }}" class="nav-item {% if active_page == 'history' %}active{% endif %}">
+          <span class="nav-icon">📋</span>
+          <span>Issue History</span>
+        </a>
+
+        <div class="nav-section-title" style="margin-top: 14px;">System</div>
+
+        <a href="{{ url_for('settings.settings_view') }}" class="nav-item {% if active_page == 'settings' %}active{% endif %}">
+          <span class="nav-icon">⚙️</span>
+          <span>Database & Settings</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a href="{{ url_for('settings.settings_view') }}" class="db-status-pill" title="Click to view database connection diagnostics">
+          <span class="db-dot {% if conn_status.connected %}connected{% else %}disconnected{% endif %}"></span>
+          <span>MongoDB: {% if conn_status.connected %}Connected{% else %}Offline{% endif %}</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+      <header class="top-navbar">
+        <div class="navbar-left">
+          <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="Toggle navigation menu">☰</button>
+          <h1 class="page-title">{% block page_heading %}Dashboard{% endblock %}</h1>
+        </div>
+
+        <div class="navbar-right">
+          {% if conn_status.connected %}
+            <span class="badge-connected">
+              <span class="db-dot connected"></span>
+              MongoDB Atlas Online ({{ conn_status.ping_ms }}ms)
+            </span>
+          {% else %}
+            <a href="{{ url_for('settings.settings_view') }}" class="badge-disconnected" style="text-decoration: none;">
+              <span class="db-dot disconnected"></span>
+              MongoDB Atlas Offline
+            </a>
+          {% endif %}
+        </div>
+      </header>
+
+      <main class="content-body">
+        <!-- Disconnection Alert Banner -->
+        {% if not conn_status.connected %}
+          <div class="alert alert-danger" role="alert">
+            <div>
+              <strong>MongoDB Atlas is not connected!</strong>
+              Please configure your <code>MONGODB_URI</code> in the <code>.env</code> file.
+              <a href="{{ url_for('settings.settings_view') }}" style="color: inherit; font-weight: 700; text-decoration: underline; margin-left: 6px;">View Setup Instructions &rarr;</a>
+            </div>
+          </div>
+        {% endif %}
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }}">
+                <span>{{ message }}</span>
+                <button type="button" class="alert-close" aria-label="Close notification">&times;</button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        <!-- Page Specific Content -->
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block extra_scripts %}{% endblock %}
+</body>
+</html>

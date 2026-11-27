@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Server Error (500) - Book Recording System{% endblock %}
+{% block page_heading %}Internal Server Error{% endblock %}
+
+{% block content %}
+<div class="card" style="text-align: center; padding: 60px 20px;">
+  <div style="font-size: 64px; margin-bottom: 16px;">⚠️</div>
+  <h2 style="font-size: 24px; font-weight: 700; margin-bottom: 8px;">Internal Server Error</h2>
+  <p style="color: var(--text-muted); max-width: 440px; margin: 0 auto 24px;">
+    An unexpected error occurred while processing your database request. The system has safely logged the occurrence.
+  </p>
+  <div>
+    <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Return to Dashboard</a>
+    <a href="{{ url_for('settings.settings_view') }}" class="btn btn-secondary">Check Database Status</a>
+  </div>
+</div>
+{% endblock %}

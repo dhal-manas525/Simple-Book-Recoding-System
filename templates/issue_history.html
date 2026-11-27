@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Issue History - Book Recording System{% endblock %}
+{% block page_heading %}Circulation & Issue History{% endblock %}
+
+{% block content %}
+<!-- Filter Navigation Tabs -->
+<div class="filter-tabs">
+  <a href="{{ url_for('issues.issue_history_view', status='all', q=search_query) }}" class="filter-tab {% if status_filter == 'all' or not status_filter %}active{% endif %}">
+    All Transactions
+  </a>
+  <a href="{{ url_for('issues.issue_history_view', status='Issued', q=search_query) }}" class="filter-tab {% if status_filter == 'Issued' %}active{% endif %}">
+    Currently Issued
+  </a>
+  <a href="{{ url_for('issues.issue_history_view', status='Returned', q=search_query) }}" class="filter-tab {% if status_filter == 'Returned' %}active{% endif %}">
+    Returned Books
+  </a>
+  <a href="{{ url_for('issues.issue_history_view', status='overdue', q=search_query) }}" class="filter-tab {% if status_filter == 'overdue' %}active{% endif %}">
+    ⚠️ Overdue Loans
+  </a>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+      <!-- Search Form -->
+      <form method="GET" action="{{ url_for('issues.issue_history_view') }}" class="search-form">
+        <input type="hidden" name="status" value="{{ status_filter }}">
+        <div class="search-input-wrapper">
+          <span class="search-icon">🔍</span>
+          <input type="text" name="q" value="{{ search_query }}" placeholder="Search book, student, roll no..." aria-label="Search history">
+        </div>
+        <button type="submit" class="btn btn-secondary">Search</button>
+        {% if search_query %}
+          <a href="{{ url_for('issues.issue_history_view', status=status_filter) }}" class="btn btn-sm btn-secondary" title="Clear search">Clear</a>
+        {% endif %}
+      </form>
+    </div>
+
+    <div>
+      <span class="badge badge-secondary">{{ issues|length }} Records Displayed</span>
+    </div>
+  </div>
+
+  <div class="card-body" style="padding: 0;">
+    {% if issues and issues|length > 0 %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Book Title & ISBN</th>
+              <th>Student Name & Roll No</th>
+              <th>Issue Date</th>
+              <th>Due Date</th>
+              <th>Return Date</th>
+              <th>Status</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in issues %}
+              <tr>
+                <td>
+                  <strong>{{ item.book.title if item.book else 'Unknown / Deleted Book' }}</strong>
+                  {% if item.book and item.book.isbn %}
+                    <br><small class="text-muted">ISBN: {{ item.book.isbn }}</small>
+                  {% endif %}
+                </td>
+                <td>
+                  <strong>{{ item.student.student_name if item.student else 'Unknown / Deleted Student' }}</strong>
+                  {% if item.student and item.student.roll_no %}
+                    <br><small class="text-muted">Roll No: <code>{{ item.student.roll_no }}</code></small>
+                  {% endif %}
+                </td>
+                <td>{{ item.issue_date_date or item.issue_date }}</td>
+                <td>{{ item.due_date_date or item.due_date }}</td>
+                <td>
+                  {% if item.return_date %}
+                    <span>{{ item.return_date_date or item.return_date }}</span>
+                  {% else %}
+                    <span class="text-muted">-</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if item.status == 'Returned' %}
+                    <span class="badge badge-success">Returned</span>
+                  {% elif item.is_overdue %}
+                    <span class="badge badge-danger">Overdue</span>
+                  {% else %}
+                    <span class="badge badge-warning">Issued</span>
+                  {% endif %}
+                </td>
+                <td style="text-align: right;">
+                  {% if item.status == 'Issued' %}
+                    <a href="{{ url_for('issues.return_book_view') }}" class="btn btn-sm btn-primary">Return</a>
+                  {% else %}
+                    <span class="text-muted" style="font-size: 13px;">Archived</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">📋</div>
+        <h4 class="empty-title">No Records Found</h4>
+        {% if search_query or status_filter != 'all' %}
+          <p class="empty-desc">No records matched the selected filters.</p>
+          <a href="{{ url_for('issues.issue_history_view') }}" class="btn btn-secondary">Reset Filters</a>
+        {% else %}
+          <p class="empty-desc">No books have been checked out yet.</p>
+          <a href="{{ url_for('issues.issue_book_view') }}" class="btn btn-primary">Issue Book</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

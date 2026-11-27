@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}Return Book - Book Recording System{% endblock %}
+{% block page_heading %}Book Return Processing Desk{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+      <!-- Search Form -->
+      <form method="GET" action="{{ url_for('issues.return_book_view') }}" class="search-form">
+        <div class="search-input-wrapper">
+          <span class="search-icon">🔍</span>
+          <input type="text" name="q" value="{{ search_query }}" placeholder="Filter student, roll no, book..." aria-label="Search loans">
+        </div>
+        <button type="submit" class="btn btn-secondary">Filter</button>
+        {% if search_query %}
+          <a href="{{ url_for('issues.return_book_view') }}" class="btn btn-sm btn-secondary" title="Clear filter">Clear</a>
+        {% endif %}
+      </form>
+    </div>
+
+    <div>
+      <span class="badge badge-warning">{{ issues|length }} Active Loans Awaiting Return</span>
+    </div>
+  </div>
+
+  <div class="card-body" style="padding: 0;">
+    {% if issues and issues|length > 0 %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Book Title & ISBN</th>
+              <th>Borrower (Student)</th>
+              <th>Issue Date</th>
+              <th>Due Date</th>
+              <th>Status</th>
+              <th style="text-align: right;">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in issues %}
+              <tr>
+                <td>
+                  <strong>{{ item.book.title if item.book else 'Unknown Book' }}</strong>
+                  <br><small class="text-muted">ISBN: {{ item.book.isbn or 'N/A' }} | by {{ item.book.author or '-' }}</small>
+                </td>
+                <td>
+                  <strong>{{ item.student.student_name if item.student else 'Unknown Student' }}</strong>
+                  <br><small class="text-muted">Roll No: <code>{{ item.student.roll_no if item.student else '-' }}</code></small>
+                </td>
+                <td>{{ item.issue_date_date or item.issue_date }}</td>
+                <td>
+                  <strong>{{ item.due_date_date or item.due_date }}</strong>
+                </td>
+                <td>
+                  {% if item.is_overdue %}
+                    <span class="badge badge-danger">⚠️ Overdue</span>
+                  {% else %}
+                    <span class="badge badge-warning">Active Issue</span>
+                  {% endif %}
+                </td>
+                <td style="text-align: right; white-space: nowrap;">
+                  <button type="button" class="btn btn-sm btn-success" 
+                          onclick="openReturnModal('{{ item._id }}', '{{ item.book.title|replace('\'', '\\\'') if item.book else 'Book' }}', '{{ item.student.student_name|replace('\'', '\\\'') if item.student else 'Student' }}')">
+                    📥 Process Return
+                  </button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🎉</div>
+        <h4 class="empty-title">No Active Borrowed Books!</h4>
+        {% if search_query %}
+          <p class="empty-desc">No active loans matched your filter "<strong>{{ search_query }}</strong>".</p>
+          <a href="{{ url_for('issues.return_book_view') }}" class="btn btn-secondary">Clear Filter</a>
+        {% else %}
+          <p class="empty-desc">All borrowed copies have been returned to the library inventory. Everything is in stock!</p>
+          <a href="{{ url_for('issues.issue_book_view') }}" class="btn btn-primary">Issue a Book</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Return Confirmation Modal -->
+<div class="modal-overlay" id="returnModal">
+  <div class="modal-container" style="max-width: 480px;">
+    <div class="modal-header">
+      <h3 class="modal-title">Confirm Book Return</h3>
+      <button type="button" class="modal-close" onclick="closeModal('returnModal')">&times;</button>
+    </div>
+    <form method="POST" id="returnBookForm">
+      <div class="modal-body">
+        <div style="margin-bottom: 16px;">
+          <p style="margin-bottom: 6px;">
+            Book: <strong id="returnModalBookTitle"></strong>
+          </p>
+          <p style="margin-bottom: 6px;">
+            Student: <strong id="returnModalStudent"></strong>
+          </p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Return Date <span class="required">*</span></label>
+          <input type="date" name="return_date" class="form-control" value="{{ today }}" required>
+          <div class="form-text">Available book inventory will automatically increase by +1.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('returnModal')">Cancel</button>
+        <button type="submit" class="btn btn-success">Confirm Return & Restore Stock</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/issues.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,197 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Students - Book Recording System{% endblock %}
+{% block page_heading %}Student Membership Management{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+      <button type="button" class="btn btn-primary" onclick="openAddStudentModal()">
+        <span>🎓</span> Register New Student
+      </button>
+
+      <!-- Search Form -->
+      <form method="GET" action="{{ url_for('students.list_students') }}" class="search-form">
+        <div class="search-input-wrapper">
+          <span class="search-icon">🔍</span>
+          <input type="text" name="q" value="{{ search_query }}" placeholder="Search name, roll no, email..." aria-label="Search students">
+        </div>
+        <button type="submit" class="btn btn-secondary">Search</button>
+        {% if search_query %}
+          <a href="{{ url_for('students.list_students') }}" class="btn btn-sm btn-secondary" title="Clear search">Clear</a>
+        {% endif %}
+      </form>
+    </div>
+
+    <div>
+      <span class="badge badge-secondary">{{ students|length }} Students Registered</span>
+    </div>
+  </div>
+
+  <div class="card-body" style="padding: 0;">
+    {% if students and students|length > 0 %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Roll Number</th>
+              <th>Student Name</th>
+              <th>Contact Details</th>
+              <th>Registered Date</th>
+              <th style="text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for s in students %}
+              <tr>
+                <td>
+                  <strong><code>{{ s.roll_no }}</code></strong>
+                </td>
+                <td>
+                  <strong>{{ s.student_name }}</strong>
+                </td>
+                <td>
+                  <div>📧 {{ s.email or '-' }}</div>
+                  <small class="text-muted">📱 {{ s.mobile or '-' }}</small>
+                </td>
+                <td>
+                  <span class="text-muted">{{ s.created_at_date or s.created_at }}</span>
+                </td>
+                <td style="text-align: right; white-space: nowrap;">
+                  <a href="{{ url_for('students.student_history', student_id=s._id) }}" class="btn btn-sm btn-secondary" title="Borrowing History">
+                    📋 History
+                  </a>
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="openEditStudentModal('{{ s._id }}')" title="Edit Student">
+                    ✏️ Edit
+                  </button>
+                  <button type="button" class="btn btn-sm btn-danger" onclick="openDeleteStudentModal('{{ s._id }}', '{{ s.student_name|replace('\'', '\\\'') }}')" title="Delete Student">
+                    🗑️ Delete
+                  </button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">🎓</div>
+        <h4 class="empty-title">No Students Registered</h4>
+        {% if search_query %}
+          <p class="empty-desc">No students matched your search query "<strong>{{ search_query }}</strong>".</p>
+          <a href="{{ url_for('students.list_students') }}" class="btn btn-secondary">Clear Search</a>
+        {% else %}
+          <p class="empty-desc">No student accounts registered yet. Add a student to start checking out books.</p>
+          <button type="button" class="btn btn-primary" onclick="openAddStudentModal()">Register First Student</button>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ================= MODALS ================= -->
+
+<!-- Add Student Modal -->
+<div class="modal-overlay" id="addStudentModal">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3 class="modal-title">Register New Student</h3>
+      <button type="button" class="modal-close" onclick="closeModal('addStudentModal')">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('students.add_student') }}" id="addStudentForm">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Student Full Name <span class="required">*</span></label>
+          <input type="text" name="student_name" class="form-control" required placeholder="e.g. Aarav Sharma">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Roll Number <span class="required">*</span></label>
+          <input type="text" name="roll_no" class="form-control" required placeholder="e.g. MCA2024001" style="text-transform: uppercase;">
+          <div class="form-text">Roll number must be unique in the system.</div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" name="email" class="form-control" placeholder="e.g. aarav@college.edu">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mobile Number</label>
+            <input type="tel" name="mobile" class="form-control" placeholder="e.g. +91 9876543210">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addStudentModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Student Modal -->
+<div class="modal-overlay" id="editStudentModal">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Student Information</h3>
+      <button type="button" class="modal-close" onclick="closeModal('editStudentModal')">&times;</button>
+    </div>
+    <form method="POST" id="editStudentForm">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Student Full Name <span class="required">*</span></label>
+          <input type="text" name="student_name" id="edit_student_name" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Roll Number <span class="required">*</span></label>
+          <input type="text" name="roll_no" id="edit_roll_no" class="form-control" required style="text-transform: uppercase;">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Email Address</label>
+            <input type="email" name="email" id="edit_email" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mobile Number</label>
+            <input type="tel" name="mobile" id="edit_mobile" class="form-control">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editStudentModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update Student</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Student Confirmation Modal -->
+<div class="modal-overlay" id="deleteStudentModal">
+  <div class="modal-container" style="max-width: 440px;">
+    <div class="modal-header">
+      <h3 class="modal-title" style="color: var(--danger);">Confirm Student Deletion</h3>
+      <button type="button" class="modal-close" onclick="closeModal('deleteStudentModal')">&times;</button>
+    </div>
+    <form method="POST" id="deleteStudentForm">
+      <div class="modal-body">
+        <p>Are you sure you want to remove student <strong id="deleteStudentName"></strong>?</p>
+        <p class="form-text" style="color: var(--danger); margin-top: 10px;">
+          Note: If this student has active borrowed books, deletion will be blocked by database constraints.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('deleteStudentModal')">Cancel</button>
+        <button type="submit" class="btn btn-danger">Confirm Delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/students.js') }}"></script>
+{% endblock %}

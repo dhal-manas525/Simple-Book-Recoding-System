@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Issue Book - Book Recording System{% endblock %}
+{% block page_heading %}Book Checkout / Issue Desk{% endblock %}
+
+{% block content %}
+<div style="max-width: 760px; margin: 0 auto;">
+  <div class="card">
+    <div class="card-header">
+      <h3 class="card-title">
+        <span>📤</span> Issue Book to Student
+      </h3>
+      <a href="{{ url_for('issues.issue_history_view') }}" class="btn btn-sm btn-secondary">Circulation Log</a>
+    </div>
+
+    <div class="card-body">
+      {% if not books or books|length == 0 %}
+        <div class="alert alert-warning">
+          <strong>No books found!</strong> You must add books to the system before issuing.
+          <a href="{{ url_for('books.list_books') }}" style="color: inherit; font-weight: 700; text-decoration: underline; margin-left: 6px;">Add Books &rarr;</a>
+        </div>
+      {% elif not students or students|length == 0 %}
+        <div class="alert alert-warning">
+          <strong>No registered students found!</strong> You must register a student first.
+          <a href="{{ url_for('students.list_students') }}" style="color: inherit; font-weight: 700; text-decoration: underline; margin-left: 6px;">Register Student &rarr;</a>
+        </div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('issues.issue_book_view') }}" id="issueForm">
+        <!-- 1. Select Student -->
+        <div class="form-group">
+          <label class="form-label">Select Student <span class="required">*</span></label>
+          <select name="student_id" id="issueStudentSelect" class="form-select" required>
+            <option value="" disabled selected>-- Choose Student from Directory --</option>
+            {% for s in students %}
+              <option value="{{ s._id }}">{{ s.student_name }} (Roll No: {{ s.roll_no }})</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- 2. Select Book -->
+        <div class="form-group">
+          <label class="form-label">Select Book Title <span class="required">*</span></label>
+          <select name="book_id" id="issueBookSelect" class="form-select" required>
+            <option value="" disabled selected>-- Choose Book from Catalog --</option>
+            {% for b in books %}
+              <option value="{{ b._id }}" 
+                      data-available="{{ b.available_copies or 0 }}" 
+                      data-total="{{ b.total_copies or 0 }}">
+                {{ b.title }} by {{ b.author }} 
+                {% if b.available_copies > 0 %}
+                  ({{ b.available_copies }} of {{ b.total_copies }} available)
+                {% else %}
+                  [OUT OF STOCK]
+                {% endif %}
+              </option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <!-- Live Stock Preview Alert Container -->
+        <div class="form-group" id="bookStockPreview">
+          <span class="text-muted" style="font-size: 13px;">Select a book above to view stock availability.</span>
+        </div>
+
+        <!-- 3. Dates -->
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Issue Date <span class="required">*</span></label>
+            <input type="date" name="issue_date" class="form-control" value="{{ today }}" required>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Due Date <span class="required">*</span></label>
+            <input type="date" name="due_date" class="form-control" value="{{ default_due }}" required>
+            <div class="form-text">Default loan duration is 14 days.</div>
+          </div>
+        </div>
+
+        <div style="margin-top: 24px; display: flex; justify-content: flex-end; gap: 12px;">
+          <a href="{{ url_for('dashboard.index') }}" class="btn btn-secondary">Cancel</a>
+          <button type="submit" class="btn btn-primary" id="issueSubmitBtn" {% if not books or not students %}disabled{% endif %}>
+            Confirm & Issue Book
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Academic / Database Architecture Note -->
+  <div class="card" style="background-color: #f8fafc; border: 1px dashed var(--border-color);">
+    <div class="card-body" style="padding: 16px 20px;">
+      <h4 style="font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 4px;">
+        💡 Database Concurrency & Integrity Note (MCA Project Feature)
+      </h4>
+      <p style="font-size: 12px; color: var(--text-muted); margin: 0;">
+        When a book is issued, MongoDB Atlas executes an atomic <code>$inc: { available_copies: -1 }</code> operation conditional on <code>available_copies &gt; 0</code>. This prevents race conditions and over-issuing even when multiple checkout requests arrive concurrently.
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/issues.js') }}"></script>
+{% endblock %}

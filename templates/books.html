@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Books - Book Recording System{% endblock %}
+{% block page_heading %}Book Inventory Management{% endblock %}
+
+{% block content %}
+<div class="card">
+  <div class="card-header">
+    <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+      <button type="button" class="btn btn-primary" onclick="openAddBookModal()">
+        <span>➕</span> Add New Book
+      </button>
+
+      <!-- Search Form -->
+      <form method="GET" action="{{ url_for('books.list_books') }}" class="search-form">
+        <div class="search-input-wrapper">
+          <span class="search-icon">🔍</span>
+          <input type="text" name="q" value="{{ search_query }}" placeholder="Search title, author, ISBN..." aria-label="Search books">
+        </div>
+        <button type="submit" class="btn btn-secondary">Search</button>
+        {% if search_query %}
+          <a href="{{ url_for('books.list_books') }}" class="btn btn-sm btn-secondary" title="Clear search">Clear</a>
+        {% endif %}
+      </form>
+    </div>
+
+    <div>
+      <span class="badge badge-secondary">{{ books|length }} Books Listed</span>
+    </div>
+  </div>
+
+  <div class="card-body" style="padding: 0;">
+    {% if books and books|length > 0 %}
+      <div class="table-responsive">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Title & Author</th>
+              <th>Category</th>
+              <th>ISBN</th>
+              <th>Publisher / Year</th>
+              <th>Stock Status</th>
+              <th style="text-align: right;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for b in books %}
+              {% set issued = (b.total_copies or 0) - (b.available_copies or 0) %}
+              <tr>
+                <td>
+                  <strong>{{ b.title }}</strong>
+                  <br><small class="text-muted">by {{ b.author }}</small>
+                </td>
+                <td>
+                  <span class="badge badge-info">{{ b.category or 'General' }}</span>
+                </td>
+                <td>
+                  <code>{{ b.isbn or '-' }}</code>
+                </td>
+                <td>
+                  <div>{{ b.publisher or '-' }}</div>
+                  <small class="text-muted">{{ b.publication_year or '-' }}</small>
+                </td>
+                <td>
+                  <div class="stock-pill">
+                    {% if b.available_copies > 0 %}
+                      <span class="badge badge-success">{{ b.available_copies }} / {{ b.total_copies }} Available</span>
+                    {% else %}
+                      <span class="badge badge-danger">Out of Stock (0/{{ b.total_copies }})</span>
+                    {% endif %}
+                  </div>
+                  {% if issued > 0 %}
+                    <br><small class="text-muted">({{ issued }} currently issued)</small>
+                  {% endif %}
+                </td>
+                <td style="text-align: right; white-space: nowrap;">
+                  <button type="button" class="btn btn-sm btn-secondary" onclick="openEditBookModal('{{ b._id }}')" title="Edit Book">
+                    ✏️ Edit
+                  </button>
+                  <button type="button" class="btn btn-sm btn-danger" onclick="openDeleteBookModal('{{ b._id }}', '{{ b.title|replace('\'', '\\\'') }}', {{ issued }})" title="Delete Book">
+                    🗑️ Delete
+                  </button>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">📖</div>
+        <h4 class="empty-title">No Books Found</h4>
+        {% if search_query %}
+          <p class="empty-desc">No books matched your search query "<strong>{{ search_query }}</strong>".</p>
+          <a href="{{ url_for('books.list_books') }}" class="btn btn-secondary">Clear Search</a>
+        {% else %}
+          <p class="empty-desc">Your library catalog is currently empty. Add your first textbook or load sample data from settings.</p>
+          <button type="button" class="btn btn-primary" onclick="openAddBookModal()">Add Your First Book</button>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- ================= MODALS ================= -->
+
+<!-- Add Book Modal -->
+<div class="modal-overlay" id="addBookModal">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3 class="modal-title">Add New Book Document</h3>
+      <button type="button" class="modal-close" onclick="closeModal('addBookModal')">&times;</button>
+    </div>
+    <form method="POST" action="{{ url_for('books.add_book') }}" id="addBookForm">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Book Title <span class="required">*</span></label>
+          <input type="text" name="title" class="form-control" required placeholder="e.g. Database System Concepts">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Author(s) <span class="required">*</span></label>
+          <input type="text" name="author" class="form-control" required placeholder="e.g. Abraham Silberschatz">
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Category / Subject</label>
+            <input type="text" name="category" class="form-control" placeholder="e.g. Database Management">
+          </div>
+          <div class="form-group">
+            <label class="form-label">ISBN</label>
+            <input type="text" name="isbn" class="form-control" placeholder="e.g. 978-0078022159">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Publisher</label>
+            <input type="text" name="publisher" class="form-control" placeholder="e.g. McGraw-Hill">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Publication Year</label>
+            <input type="number" name="publication_year" class="form-control" value="2024" min="1900" max="2100">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Total Copies in Stock <span class="required">*</span></label>
+          <input type="number" name="total_copies" class="form-control" value="5" min="1" required>
+          <div class="form-text">Available copies will initially equal total copies.</div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('addBookModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Book to Database</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Book Modal -->
+<div class="modal-overlay" id="editBookModal">
+  <div class="modal-container">
+    <div class="modal-header">
+      <h3 class="modal-title">Edit Book Details</h3>
+      <button type="button" class="modal-close" onclick="closeModal('editBookModal')">&times;</button>
+    </div>
+    <form method="POST" id="editBookForm">
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">Book Title <span class="required">*</span></label>
+          <input type="text" name="title" id="edit_title" class="form-control" required>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Author(s) <span class="required">*</span></label>
+          <input type="text" name="author" id="edit_author" class="form-control" required>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Category</label>
+            <input type="text" name="category" id="edit_category" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">ISBN</label>
+            <input type="text" name="isbn" id="edit_isbn" class="form-control">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Publisher</label>
+            <input type="text" name="publisher" id="edit_publisher" class="form-control">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Publication Year</label>
+            <input type="number" name="publication_year" id="edit_year" class="form-control" min="1900" max="2100">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Total Copies in Inventory <span class="required">*</span></label>
+          <input type="number" name="total_copies" id="edit_copies" class="form-control" min="1" required>
+          <div class="form-text" id="edit_stock_note" style="color: var(--primary);"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('editBookModal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update Book</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Book Confirmation Modal -->
+<div class="modal-overlay" id="deleteBookModal">
+  <div class="modal-container" style="max-width: 440px;">
+    <div class="modal-header">
+      <h3 class="modal-title" style="color: var(--danger);">Confirm Book Deletion</h3>
+      <button type="button" class="modal-close" onclick="closeModal('deleteBookModal')">&times;</button>
+    </div>
+    <form method="POST" id="deleteBookForm">
+      <div class="modal-body">
+        <p>Are you sure you want to permanently delete <strong id="deleteBookTitle"></strong>?</p>
+        <p class="form-text" style="color: var(--danger); margin-top: 10px;">
+          This action will remove the book document from MongoDB Atlas. This cannot be undone.
+        </p>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" onclick="closeModal('deleteBookModal')">Cancel</button>
+        <button type="submit" class="btn btn-danger">Confirm Delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{{ url_for('static', filename='js/books.js') }}"></script>
+{% endblock %}
